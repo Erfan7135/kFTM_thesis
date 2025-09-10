@@ -1,0 +1,211 @@
+\appendix
+
+\chapter{IDM and K-Leader Model Pseudocode}
+\section{IDM Model}
+\begin{lstlisting}[style=pseudocode, caption={IDM Model}, label={1st:idm}]   
+FUNCTION IDM(parameters, preceding, following, n)
+    // Parameters: desired_velocity, max_acc, max_break, s_0, Time_headway
+    SET frame_rate = 25
+    SET t_interval = 1 / frame_rate
+
+    IF n == 0 THEN  // Vehicle is in free mode (no preceding vehicle)
+        // Calculate acceleration for free driving
+        SET acc = max_acc * (1 - (following.xVelocity / desired_velocity)^4)
+        SET following.sim_acceleration = MAXIMUM(acc, -max_break)
+        SET following.sim_velocity = following.xVelocity + acc * t_interval
+        SET s = following.xVelocity * t_interval
+        SET following.sim_x = following.x + s
+        SET following.sim_front = following.frontSightDistance - s
+        SET following.sim_back = following.backSightDistance + s
+    ELSE  // Vehicle is following another vehicle
+        SET c = (2 * SQRT(max_acc * max_break))
+        SET desired_distance = s_0 + v_n * Time_headway + (v_n * (v_n - v_m) / c)
+        SET v_pred_idm = v_n + max_acc * t_interval * (1 - (v_n / desired_velocity)^4 - ((desired_distance / (x_m - x_n - v_size))^2))
+        SET v_sim = v_pred_idm
+        SET following.sim_velocity = v_sim
+        SET following.sim_x = x_n + v_sim * t_interval
+        SET following.sim_acceleration = (v_sim - v_n) / t_interval
+        SET following.sim_front = following.frontSightDistance - (following.sim_x - following.x)
+        SET following.sim_back = following.backSightDistance + (following.sim_x - following.x)
+    END IF
+    
+    RETURN following
+END FUNCTION
+
+\end{lstlisting}
+\section{kFTM Model}
+\begin{lstlisting}[style=pseudocode, caption={kLeader Model}, label={snd:kLeader}]
+FUNCTION K_Leader(parameter, preceding, following, n)
+    // Parameters: desired_velocity, max_acc, max_break, s_0, Time_headway, effective_vehicle_size, b_cap
+    SET frame_rate = 25
+    SET t_interval = 1 / frame_rate
+
+    IF n == 0 THEN  // Vehicle is in free mode (no preceding vehicle)
+        SET acc = max_acc * (1 - (following.xVelocity / desired_velocity)^4)
+        SET following.sim_acceleration = MAXIMUM(acc, max_break)
+        SET following.sim_velocity = following.xVelocity + acc * t_interval
+        SET s = following.xVelocity * t_interval
+        SET following.sim_x = following.x + s
+        SET following.sim_front = following.frontSightDistance - s
+        SET following.sim_back = following.backSightDistance + s
+    ELSE  // Vehicle is following another vehicle
+        SET p = (2 * (x_m - x_n - l)) - (v_n * t_interval) - ((v_m)^2 / b_cap)
+        SET q_s = (max_break * t_interval)^2 - max_break * p
+        
+        // Calculate safe velocity
+        IF q_s >= 0 THEN
+            SET v_safe = max_break * t_interval + SQRT(q_s)
+        ELSE
+            SET v_safe = max_break * t_interval + v_n
+        END IF
+        
+        SET c = (2 * SQRT(-max_acc * max_break))
+        SET desired_distance = (s_0 + MAXIMUM(0, v_n * Time_headway + (v_n * (v_n - v_m) / c)))
+        
+        // Calculate acceleration considerations
+        SET acc_consideration = v_n / desired_velocity
+        SET acc_consideration2 = (v_n * desired_distance) / (desired_velocity * (x_m - x_n - v_size))
+        
+        // Calculate predicted velocity using K-Leader model
+        SET v_pred_k = v_n + max_acc * t_interval * (1 - acc_consideration^4 - acc_consideration2^2)
+        
+        // Apply velocity constraints (must be non-negative and not exceed safe velocity)
+        SET v_sim = MAXIMUM(0, MINIMUM(v_pred_k, v_safe))
+        
+        // Update state variables
+        SET following.sim_velocity = v_sim
+        SET following.sim_x = x_n + v_sim * t_interval
+        SET following.sim_acceleration = (v_sim - v_n) / t_interval
+        SET following.sim_front = following.frontSightDistance - (following.sim_x - following.x)
+        SET following.sim_back = following.backSightDistance + (following.sim_x - following.x)
+    END IF
+    
+    RETURN following
+END FUNCTION
+\end{lstlisting}
+
+\chapter{Automated Parameter Calibration Pseudocode}
+
+\begin{lstlisting}[style=pseudocode, caption={Automated Parameter Calibration Algorithm}, label={trd:calibration}]
+    FUNCTION calibrate_models(p_id, f_id, real_data)
+        // Filter and preprocess input data
+        FILTER real_data WHERE id == p_id OR id == f_id
+        EXTRACT COLUMNS frame, id, x, velocity, acceleration, 
+                        width, front_distance, back_distance
+        SPLIT DATA INTO p_data (id == p_id) AND f_data (id == f_id)
+        
+        IF p_data IS EMPTY OR f_data IS EMPTY THEN
+            OUTPUT "No valid vehicle pair data"
+            RETURN NULL
+        END IF
+        
+        // Create temporal indexing structure
+        frames = GET_UNIQUE_FRAMES(p_data UNION f_data)
+        BUILD frame_indices_p (frame -> p_data index)
+        BUILD frame_indices_f (frame -> f_data index)
+        
+        // Initialize computational resources
+        IF NOT PARALLEL_ACTIVE THEN
+            INITIALIZE PARALLEL_POOL WITH 4 WORKERS
+        END IF
+        
+        // Define car-following models
+        models = [
+            {
+                name: "IDM",
+                parameters: {
+                    desired_velocity: [38.0, (25.0, 50.0)],
+                    max_acceleration: [2.0, (0.5, 3.0)],
+                    comfortable_decel: [2.0, (0.05, 3.0)],
+                    minimum_gap: [2.0, (1.0, 5.0)],
+                    time_headway: [1.2, (0.7, 2.0)]
+                },
+                error_func: compute_error_idm
+            },
+            {
+                name: "K_Leader",
+                parameters: {
+                    desired_velocity: [38.0, (25.0, 50.0)],
+                    max_acceleration: [2.0, (0.5, 3.0)],
+                    decel_capability: [-2.0, (-3.0, -0.05)],
+                    minimum_gap: [2.0, (1.0, 5.0)],
+                    time_headway: [1.2, (0.7, 2.0)],
+                    leader_effect: [5.0, (2.0, 10.0)],
+                    decel_sensitivity: [-3.0, (-3.0, -0.05)]
+                },
+                error_func: compute_error_kleader
+            }
+        ]
+        
+        calibration_results = {}
+        
+        // Perform model calibration
+        FOR EACH model IN models DO
+            INIT_PARAMS = GET_INITIAL_VALUES(model.parameters)
+            LOWER_BOUNDS = GET_LOWER_BOUNDS(model.parameters)
+            UPPER_BOUNDS = GET_UPPER_BOUNDS(model.parameters)
+            
+            START_TIMER()
+            optimized_params = FMINCON(
+                objective: model.error_func,
+                initial: INIT_PARAMS,
+                bounds: [LOWER_BOUNDS, UPPER_BOUNDS],
+                algorithm: "sqp",
+                constraints: NONLINEAR_CONSTRAINTS,
+                parallel: TRUE
+            )
+            elapsed_time = STOP_TIMER()
+            
+            calibration_results[model.name] = {
+                parameters: optimized_params,
+                computation_time: elapsed_time,
+                error_metric: model.error_func(optimized_params)
+            }
+        END FOR
+        
+        RETURN calibration_results
+    END FUNCTION
+    
+    FUNCTION compute_error(parameters, p_data, f_data, 
+                          frames, frame_indices_p, frame_indices_f)
+        total_error = 0.0
+        valid_frames = 0
+        
+        PARALLEL FOR EACH frame IN frames
+            IF NOT frame IN frame_indices_f THEN CONTINUE
+            
+            f_vehicle = EXTRACT_VEHICLE_STATE(f_data, frame_indices_f[frame])
+            p_vehicle = NULL
+            n_vehicles = 0
+            
+            IF frame IN frame_indices_p THEN
+                p_vehicle = EXTRACT_VEHICLE_STATE(p_data, frame_indices_p[frame])
+                n_vehicles = 1
+            END IF
+            
+            // Calculate model prediction
+            pred = MODEL_UPDATE(parameters, p_vehicle, f_vehicle, n_vehicles)
+            
+            // Calculate weighted error components
+            pos_error = (pred.x - f_vehicle.x)^2
+            vel_error = (pred.velocity - f_vehicle.velocity)^2
+            accel_error = (pred.acceleration - f_vehicle.acceleration)^2
+            
+            ATOMIC UPDATE total_error += 0.7*pos_error + 0.2*vel_error + 0.1*accel_error
+            ATOMIC INCREMENT valid_frames
+        END PARALLEL FOR
+        
+        RETURN IF valid_frames > 0 THEN total_error/valid_frames ELSE INFINITY
+    END FUNCTION
+    
+    FUNCTION EXTRACT_VEHICLE_STATE(data, index)
+        RETURN {
+            x: data[index].x,
+            velocity: data[index].velocity,
+            acceleration: data[index].acceleration,
+            width: data[index].width,
+            front_distance: data[index].front_distance,
+            rear_distance: data[index].back_distance
+        }
+    END FUNCTION
+\end{lstlisting}

@@ -1,0 +1,135 @@
+\subsection{Gipps' Model}\label{subsec:gipps}
+
+Proposed by Gipps, the Gipps Model~\cite{gipps1981model} is a widely recognized car-following model that determines a safe speed for a vehicle based on the motion of its immediate predecessor. The model assumes that the follower chooses a speed that ensures it can safely come to a complete stop if the leader suddenly halts.
+
+% \subsubsection{Mathematical Formulation}
+
+The model defines the vehicle's speed at the next time step as:
+\begin{equation}
+    v_n(t + \Delta t) = \min\left(v^a_n(t), v^\text{safe}_n(t)\right),
+\end{equation}
+where the free-flow acceleration \( v^a_n(t) \) and safety speed \( v^\text{safe}_n(t) \) are:
+\begin{align}
+    v^a_n(t) &= v_n(t) + 2.5 A_n \tau \left(1 - \frac{v_n(t)}{V_n}\right) \sqrt{0.025 + \frac{v_n(t)}{V_n}}, \label{eq:gipps_va} \\[10pt]
+    v^\text{safe}_n(t) &= b_n \tau + \sqrt{b_n^2 \tau^2 - b_n \left[2 \left(x_{n-1}(t) - x_n(t) - l\right) - v_n(t) \tau - \frac{v_{n-1}(t)^2}{\hat{b}}\right]}. \label{eq:gipps_safe}
+\end{align}
+
+% \subsubsection{Implementation and Limitations}
+
+Despite its relative simplicity, the Gipps model effectively replicates real-world traffic behavior. Its parameters correspond to intuitive driver and vehicle characteristics, making it a valuable tool in traffic simulations. It incorporates asymmetric acceleration and deceleration, allowing for realistic modeling of car-following behavior.
+
+The model has been successfully implemented in major traffic simulation software such as AIMSUN, SISTM (UK Transport Research Laboratory), and PARAMICS~\cite{paramics}. It is particularly useful due to its ability to be calibrated using rational driver behavior assumptions, relying primarily on the maximum braking capabilities of both the driver and the preceding vehicle.
+\begin{figure}[!t]
+    \centering
+    \begin{minipage}{0.66\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/gipps_unrealistic.png}
+        \caption{Unrealistic behavior in Gipps' Model}
+        \label{fig:unreal-gipps-model}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.33\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/idm_unrealistic.png}
+        \caption{Unrealistic behavior in IDM Model}
+        \label{fig:unreal-idm-model}
+    \end{minipage}
+\end{figure}
+
+One of the limitations of the Gipps model arises when the safety constraint term in Equation~\eqref{eq:gipps_safe} becomes negative. This can lead to unrealistic negative velocities (e.g., \(-0.12\) m/s) and oscillatory acceleration patterns. As illustrated in Figure~\ref{fig:unreal-gipps-model}, this issue becomes evident when a standstill vehicle, positioned 20 m behind a leader braking at \(3 \text{ m/s}^2\) from \(5 \text{ m/s}\), exhibits erratic acceleration and unrealistic stopping behavior.
+
+% \subsubsection{Conclusion}
+The Gipps Model is a valuable car-following model with practical applications in traffic simulations. However, its limitations, such as the emergence of negative velocities and oscillatory behavior under certain conditions, highlight the need for refinements in extreme traffic scenarios.
+
+% \begin{table}
+    %     \centering
+    %     \caption{Parameters for Gipps Model}
+    %     \begin{tabular}{ll}
+    %         \toprule
+    %         Parameters & Typical Values \\
+    %         \midrule
+    %         Desired velocity of vehicle \( n \) & \( V_n = 120 \, \text{km/h} \) \\
+    %         Apparant reaction time & \( \tau = 0.1 \, \text{s} \) \\
+    %         Maximum desired acceleration of vehicle \( n \) & \( A_n = 1.5 \, \text{m/s}^2 \) \\
+    %         The effective size plus a margin & \( l' = 7 \, \text{m} \) \\
+    %         The most severe desired braking of vehicle \( n \) & \( b_n = 2 \, \text{m/s}^2 \) \\
+    %         The estimated braking of preceding vehicle \( n-1 \) & \( \hat{b} = 2 \, \text{m/s}^2 \) \\
+    %         \bottomrule
+    %     \end{tabular}
+    %     \label{tab:gipps-params}
+        
+% \end{table}
+
+
+\subsection{Intelligent Driver Model}\label{subsec:idm}
+The Intelligent Driver Model (IDM)~\cite{treiber2000congested} is a widely used deterministic car-following model that defines vehicle acceleration based on speed, gap to the lead vehicle, and approach rate. It consists of a free acceleration term that pushes the vehicle toward its desired velocity and a braking term that ensures safe following distances. It defines acceleration as a continuous function of the follower’s velocity \( v_n \), gap \( s_n \), and approach rate \( \Delta v \):
+\begin{equation}
+    \dot{v}_n = a \left[1 - \left(\frac{v_n}{V}\right)^\delta - \left(\frac{s^*(v_n, \Delta v)}{s_n}\right)^2\right], \label{eq:idm}
+\end{equation}
+where the desired gap \( s^* \) is dynamically adjusted as:
+\begin{equation}
+    s^*(v_n, \Delta v) = g_0 + g_1 \sqrt{\frac{v_n}{V}} + v_n T + \frac{v_n \Delta v}{2 \sqrt{a b}}. \label{eq:idm_gap}
+\end{equation}
+
+IDM realistically captures diverse driving behaviors and traffic phenomena, making it useful for traffic flow simulations and control strategies. However, it does not account for driver reaction time and can sometimes predict unrealistic negative velocities in specific scenarios as shown in \ref{fig:unreal-idm-model}. Despite this, its parameters are empirically measurable and interpretable, making it a practical choice for traffic modeling.
+
+\subsection{k-Leader Fuel-efficient Traffic Model}\label{subsec:kleader}
+The k-Leader Fuel-efficient Traffic Model (kFTM) incorporate the reactive and proactive elements of Gipps and IDM, respectively, to address the limitations of single-leader models. It considers multiple vehicles ahead within a specified look-ahead distance \( s_c \) to determine safe driving behavior. Empirical studies~\cite{LDB} indicate that considering multiple preceding vehicles ensures safety more effectively than just the immediate predecessor. The safe velocity is computed based on this assumption.
+
+The velocity update rule is given by:
+\begin{equation}
+    v_n(t+ \Delta t) = \min \left[ v_{nm}(t+ \Delta t) \right], \quad \text{for} \quad n-k \leq m \leq n-1.
+\end{equation}
+
+The velocity \( v_{nm}(t+ \Delta t) \) for vehicle \( n \) considering vehicle \( m \) ahead is:
+\begin{equation}
+    v_{nm}(t+ \Delta t) = \max \left( 0, \min \left( v^a_{nm}(t), v^\text{safe}_{nm}(t) \right) \right).
+\end{equation}
+
+The acceleration term is given by:
+\begin{equation}
+    v^a_{nm}(t) = v_n(t) + A \Delta t \left( 1 - \frac{v_n(t)}{V} \right)^4 - \frac{v_n(t) s^\text{des}_{nm}(t)}{V s_{nm}}.
+\end{equation}
+
+The safety speed constraint is derived as:
+\begin{align}
+    p &= 2 \{x_m(t) - x_n(t) - l' - v_n(t)\} \Delta t - \frac{v_m(t)^2}{\hat{b}}{} \\
+    q &= b^2 (\Delta t)^2 - b p, \\
+    v^\text{safe}_{nm}(t) &= 
+    \begin{cases}
+        b \Delta t + \sqrt{q}, & q \geq 0, \\
+        b \Delta t + v_n(t), & q < 0.
+    \end{cases}
+\end{align}
+
+The desired distance between vehicle \( n \) and vehicle \( m \) is formulated as:
+\begin{equation}
+    s^\text{des}_{nm}(t) = \left[ s_0 + \max \left( 0, v_n(t)T + \frac{v_n(t) (v_n(t) - v_m(t))}{2 \sqrt{A |b|}} \right) \right] * (n-m)
+\end{equation}
+
+Here, \( s^\text{des}_{nm}(t) \) follows a structure similar to the IDM model, ensuring a velocity-dependent safe following distance. The number of vehicles considered downstream, \( k \), is determined as:
+\begin{equation}
+    k = \min(n_a, n_{sc}),
+\end{equation}
+where \( n_a \) represents the number of vehicles to observe, and \( n_{sc} \) denotes the number of vehicles within distance \( s_c \).
+
+This model maintains safety by ensuring the follower can always stop without collision, assuming a maximum braking rate \( b \). Reaction time is taken as equal to the update time. 
+
+The kFTM model ensures asymmetric acceleration and deceleration, making it more realistic than traditional models. Additionally, all parameters have clear physical interpretations and can be calibrated based on driver behavior. It can model heterogeneous traffic (cars, buses, trucks, etc.), as well as weather conditions (e.g., reducing \( V \), \( n_a \), and \( A \) in bad weather). 
+
+Unlike multi-leader model proposed by Eissfeldt and Wagner ~\cite{eissfeldt2000multi}, which suffer from clustering issues, or Lenz's model~\cite{lenz1999multi}, which propagates perturbations at unrealistic speeds (e.g., 30 km/h in congestion), kFTM avoids such problems. In contrast to these models, kFTM sets the follower velocity as the minimum computed velocity from multiple vehicles downstream rather than summing accelerations. 
+
+Initial MATLAB simulations were conducted to assess kFTM’s effectiveness in maintaining safe following distances and fuel-efficient driving behavior. These results serve as a preliminary validation before applying real-world data for further analysis.
+
+Key Advantages of kFTM:
+\begin{enumerate}[noitemsep, topsep=0pt]
+    \item Improved Safety: Considers multiple leaders, reducing sudden braking and collisions.
+    \item Fuel Efficiency: Adaptive acceleration-deceleration helps optimize fuel consumption.
+    \item More Realistic Traffic Modeling: Incorporates asymmetric acceleration/deceleration and driver-specific behavior.
+    \item Scalability: Can model different vehicle types and environmental conditions.
+    \item Computational Efficiency: Avoids clustering and instability issues found in alternative multi-leader models.
+\end{enumerate}
+kFTM’s parameters (e.g., reaction time, acceleration, braking rate) have clear physical interpretations, making it feasible for real-world calibration using trajectory datasets such as highD.
+\section{Summery}\label{sec:background-conclusion}
+
+While Gipps' Model and IDM laid the groundwork for car-following theory, their inability to address multi-leader dynamics and fuel-inefficient stop-and-go behavior motivates the kFTM. By integrating proactive multi-leader interactions, the kFTM framework bridges the gap between safety and sustainability—a critical advancement for modern traffic systems. The next chapter outlines the methodology for calibrating and validating these models, setting the stage for their application to real-world data.

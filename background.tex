@@ -1,0 +1,62 @@
+\chapter{Background and Related Work}\label{ch:background}
+
+This chapter reviews foundational car-following models—Gipps' Model, the Intelligent Driver Model (IDM), and the k-Leader Fuel-efficient Traffic Model (kFTM)—highlighting their strengths, limitations. These models underpin the development and validation of the kFTM, which addresses gaps in multi-leader interaction and stop-and-go wave mitigation.
+
+\section{Car Following Models}\label{sec:car-following}
+Car-following models form the backbone of microscopic traffic simulation, describing how a vehicle (the follower) adjusts its behavior in response to the vehicle ahead (the leader) in close proximity. This dynamic occurs when the leader’s speed directly influences the follower’s speed, requiring the latter to maintain a safe distance while adapting to changes in traffic flow. These models generate the follower’s trajectory as a function of both vehicles’ states—position, velocity, and acceleration—aiming to replicate realistic driving behavior. In the context of autonomous vehicles, a primary goal is to ensure the follower maintains a naturalistic speed profile without colliding with the leader, balancing safety and efficiency.
+
+Figure \ref{fig:car_following} illustrates the core principles of car-following dynamics. The follower perceives the leader’s movement (e.g., velocity $v_L(t)$) and reacts by adjusting its own velocity ($v_F(t)$) and acceleration ($a_F(t+\Delta t)$) to maintain a safe gap ($\Delta x(t)$). A typical acceleration model, such as $a_F(t + \Delta t) = f\left( v_F(t),\Delta v(t), \Delta x(t) \right) $, governs this interaction. This framework underpins models like the Intelligent Driver Model (IDM) and the k-Leader Fuel-efficient Traffic Model (kFTM), which are explored in subsequent sections and calibrated in this study to reflect real-world highway conditions.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+car/.style={rectangle, draw=black, thick, minimum width=1.4cm, minimum height=0.8cm, rounded corners=2pt, font=\sffamily\footnotesize, text centered},
+arrow/.style={->, thick},
+dashed_arrow/.style={->, thick, dashed},
+label/.style={font=\footnotesize\itshape},
+equation/.style={font=\footnotesize, align=center},
+every node/.style={font=\sffamily\footnotesize},
+scale=1.1
+]
+
+% Road
+\fill[gray!20] (0,-0.3) rectangle (8,0.5); % Road background
+\draw[thick] (0,0) -- (8,0); % Road edge
+\draw[thick, dashed] (0,0.15) -- (8,0.15); % Dashed centerline
+
+% Leader vehicle
+\node[car, fill=blue!30] (leader) at (6,0.7) {Leader};
+
+% Follower vehicle
+\node[car, fill=red!40] (follower) at (2.5,0.7) {Follower};
+
+% Speed indicators
+\draw[arrow, blue!80] (leader.east) -- +(0.6,0) node[right] {$v_L(t)$};
+\draw[arrow, red!80] (follower.east) -- +(0.6,0) node[right] {$v_F(t)$};
+
+% Distance between vehicles
+\draw[|-|, thick] (follower.north east) -- (leader.north west) node[midway, above] {$\Delta x(t)$};
+
+% Car-following model equation
+\node[equation] at (4,-1.6) {
+\textbf{Acceleration Model:} 
+$a_F(t+\Delta t) = f(v_F(t), \Delta v(t), \Delta x(t))$
+where $\Delta v(t) = v_L(t) - v_F(t)$
+};
+
+% Safety and reaction annotations
+\node[label, align=left] at (1.5,-0.6) {Adjusts acceleration \\ Maintains safe gap};
+\draw[arrow] (1.8,-0.3) -- (2.3,0.3);
+
+% Perception and reaction flow
+\draw[dashed_arrow, red!70] (follower.north east) to[out=60,in=120] node[above, font=\tiny] {perceives} (leader.north west);
+\draw[dashed_arrow, red!80] (leader.south west) to[out=220,in=340] node[below, font=\tiny] {reacts} (follower.south east);
+
+% Title
+\node[font=\normalsize\bfseries] at (4,2.2) {Car-Following Model Visualization};
+
+\end{tikzpicture}
+\caption{Illustration of car-following dynamics}
+\label{fig:car_following}
+\end{figure}
+\input{background_cfm.tex}

@@ -1,0 +1,161 @@
+\chapter{Methodology}{\label{ch:methodology}}
+% \vspace*{-10pt}
+
+  This chapter outlines the implementation of the K-Leader Fuel-Efficient Traffic Model (kFTM) and the Intelligent Driver Model (IDM) for calibration and testing. Building on the theoretical foundations of car-following models introduced in Chapter \ref{ch:background}, the methodology establishes a framework for optimizing model parameters and evaluating performance, with data specifics to follow in the next chapter. The workflow, illustrated in Figure \ref{fig:workflow}, encompasses model formulation, calibration, and performance assessment.
+
+KFTM is formulated as a single-leader car-following model, meaning it only considers the immediate preceding vehicle \((k = 1)\), unlike its original multi-leader concept. The model integrates aspects of Gipps’ safety constraints and IDM’s acceleration strategy, aiming to provide a balance between traffic stability and fuel efficiency. IDM, on the other hand, follows a purely single-leader approach with acceleration computed based on desired speed, following distance, and time headway.
+
+The simplification of kFTM to \(k = 1\) in this study, despite its multi-leader design, is a deliberate choice to enable direct comparison with IDM, which inherently operates on a single-leader basis. This adjustment isolates the core car-following dynamics shared by both models, facilitating a controlled evaluation of their performance using identical leader-follower pair data from the highD dataset. While this limits kFTM’s ability to leverage its distinguishing multi-leader feature—intended to enhance safety and fuel efficiency by anticipating multiple vehicles ahead—it ensures computational tractability and aligns with the study’s focus on single-lane scenarios without lane changes or complex interactions. Future work will extend kFTM to \(k>1\), exploring its full multi-leader potential with datasets capturing broader traffic dynamics, thereby validating its theoretical advantages in more diverse conditions.
+
+Both models are implemented in MATLAB, with simulations executed at a time step of \(( \Delta t = 1/25 s)\) to match the sampling rate of the highD dataset. This ensures that the model outputs are directly comparable to real-world vehicle trajectories without the need for temporal interpolation. The highD dataset provides naturalistic trajectory data, from which leader-follower vehicle pairs are extracted while filtering out lane-changing events.
+
+For parameter calibration, key model parameters are selected for tuning to minimize trajectory prediction errors. These parameters are optimized using a gradient-based approach, which is discussed in detail in Section \ref{sec:calibration}.
+
+\begin{figure}[!t]
+  \centering
+  \resizebox{\textwidth}{!}{
+    \begin{tikzpicture}[
+      node distance=1cm,
+      box/.style={draw, rounded corners, fill=blue!10, minimum width=2.5cm, minimum height=0.7cm, align=center, font=\footnotesize},
+      data/.style={draw, cylinder, shape border rotate=90, aspect=0.25, fill=green!10, minimum height=0.6cm, minimum width=1.8cm, align=center, font=\footnotesize},
+      model/.style={draw, rectangle, fill=orange!10, minimum width=2cm, minimum height=0.7cm, align=center, font=\footnotesize},
+      arrow/.style={->, >=stealth, thick},
+      phase/.style={draw=none, fill=none, font=\small\bfseries}
+    ]
+    
+    % Phase labels at top
+    \node[phase] at (0,1.5) {Data Preparation};
+    \node[phase] at (4,1) {Modeling \& Calibration};
+    % \node[phase] at (8,1.5) {Analysis};
+    
+    % Data Collection - STEP 1
+    \node[data] (highd) at (0,0) {HighD Dataset};
+    \node[box, below=0.6cm of highd] (pairs) {Leader-Follower\\Pairs};
+    \node[draw, circle, fill=blue!50, text=white, font=\scriptsize, minimum size=0.5cm] at (-1.5,0) {1};
+    \draw[arrow] (highd) -- (pairs);
+    
+    % STEP 2
+    \node[data, below=0.6cm of pairs] (pairdata) {Trajectory Data};
+    \node[draw, circle, fill=blue!50, text=white, font=\scriptsize, minimum size=0.5cm] at (-1.2,-0.8) {2};
+    \draw[arrow] (pairs) -- (pairdata);
+    
+    % Models - STEP 3
+    \node[model] (idm) at (3,0) {IDM};
+    \node[model] (kftm) at (5.5,0) {kFTM};
+    \node[box, below=0.6cm of idm] (idmcal) {Calibration};
+    \node[box, below=0.6cm of kftm] (kftmcal) {Calibration};
+    \node[draw, circle, fill=blue!50, text=white, font=\scriptsize, minimum size=0.5cm] at (1.8,0) {3};
+    
+    \draw[arrow] (pairdata) to[out=0, in=180] (idm);
+    \draw[arrow] (pairdata) to[out=0, in=180] (kftm);
+    \draw[arrow] (idm) -- (idmcal);
+    \draw[arrow] (kftm) -- (kftmcal);
+    \draw[arrow, dashed] (pairdata) to[out=0, in=180] (idmcal);
+    \draw[arrow, dashed] (pairdata) to[out=0, in=180] (kftmcal);
+    
+    % Parameters
+    \node[data, below=0.6cm of idmcal] (idmparam) {Parameters};
+    \node[data, below=0.6cm of kftmcal] (kftmparam) {Parameters};
+    \draw[arrow] (idmcal) -- (idmparam);
+    \draw[arrow] (kftmcal) -- (kftmparam);
+    
+    % Prediction - STEP 4
+    \node[box] (idmpred) at (3,-4) {Trajectory\\Prediction};
+    \node[box] (kftmpred) at (5.5,-4) {Trajectory\\Prediction};
+    \node[draw, circle, fill=blue!50, text=white, font=\scriptsize, minimum size=0.5cm] at (1.8,-3.5) {4};
+    
+    \draw[arrow] (idmparam) -- (idmpred);
+    \draw[arrow] (kftmparam) -- (kftmpred);
+    \draw[arrow, dashed] (pairdata) to[out=-10, in=180] (idmpred);
+    \draw[arrow, dashed] (pairdata) to[out=-10, in=180] (kftmpred);
+    
+    % Comparison - STEP 5
+    \node[box, fill=red!10] (comparison) at (8,-2.5) {Comparative Analysis};
+    \node[draw, circle, fill=blue!50, text=white, font=\scriptsize, minimum size=0.5cm] at (6.8,-2) {5};
+    
+    \draw[arrow] (idmpred) to[out=0, in=180] (comparison);
+    \draw[arrow] (kftmpred) to[out=0, in=180] (comparison);
+    \draw[arrow, dashed] (pairdata) to[out=0, in=150] (comparison);
+    
+    % Analysis metrics
+    \node[box, align=left, text width=3cm, anchor=west] (metrics) at (7,-3.8) {
+      \scriptsize
+       Gap Maintenance\\
+       Traffic density\\
+       Distance range\\
+    };
+    \draw[arrow, dashed] (comparison) -- (metrics);
+    
+    % Legend
+    \node[draw, dashed, rounded corners, fill=gray!5, align=left, font=\scriptsize, text width=2.8cm] at (8.5,0) {
+      \textbf{Legend:}\\
+      \textcolor{blue!50}{$\bigcirc$} Step number\\
+      \textcolor{green!50}{$\blacksquare$} Data\\
+      \textcolor{orange!50}{$\blacksquare$} Models\\
+      \textcolor{blue!20}{$\blacksquare$} Process\\
+      \textcolor{red!20}{$\blacksquare$} Analysis
+    };
+    
+    \end{tikzpicture}
+  }
+  \caption{Workflow Diagram}
+  \label{fig:workflow}
+\end{figure}
+
+% This approach accelerates the calibration process and ensures that both models are evaluated across a diverse range of traffic conditions, including varying traffic densities and following distances.
+
+This structured methodology establishes the foundation for the calibration process, detailed in Section \ref{sec:calibration}, where the optimization strategy and parameter tuning techniques are further elaborated.
+
+\section{Automated Parameter Calibration Framework}{\label{sec:calibration}}
+
+The calibration of car-following models presents significant challenges due to the complex nature of driver behavior and the need to accurately capture vehicle dynamics. This section introduces a comprehensive automated calibration framework designed to optimize parameters for both the Intelligent Driver Model (IDM) and k-Leader Fuel-efficient Traffic Model (kFTM). Unlike conventional approaches that utilize common parameters across all vehicles, our methodology calibrates unique parameter sets for each vehicle pair, recognizing the inherent heterogeneity in driver behaviors and vehicle characteristics.\\
+The calibration process employs a constrained optimization approach implemented via MATLAB's Sequential Quadratic Programming (SQP) algorithm. The framework begins by preprocessing trajectory data for specific preceding and following vehicle pairs identified by their unique IDs. The pair-specific data is organized for efficient computation through frame-indexed lookup tables using MATLAB's 'containers.Map' data structure, which drastically reduces computational overhead during the iterative optimization process.\\
+For both models, the calibration targets key behavioral parameters including desired velocity, maximum acceleration, maximum deceleration, minimum gap distance, and time headway. The kFTM model calibration additionally optimizes vehicle length and emergency deceleration parameters. These parameters are bounded within physically reasonable ranges based on established literature and practical considerations of driving dynamics, but crucially, are individualized for each vehicle pair rather than generalized across the entire dataset.\\
+% The objective function utilizes a weighted error measure that prioritizes positional accuracy (70\% weight) while also accounting for velocity (20\%) and acceleration (10\%) matching. This weighting scheme reflects the relative importance of spatial positioning in traffic flow simulations while ensuring realistic speed and acceleration profiles. The parallel computing implementation significantly reduces calibration time, making it feasible to process multiple vehicle pairs efficiently, each with their own optimal parameter set.\\
+This pair-specific calibration approach represents a significant advancement over both manual parameter tuning methods and generalized parameter estimation, offering improved model accuracy by accounting for individual driving styles and vehicle interactions. The resulting parameter sets provide insights into the diversity of driving behaviors and enable more realistic microscopic traffic simulations that better reflect the heterogeneity observed in real-world traffic flows. To exemplify this approach, Table~\ref{tab:pair_params} presents the optimized parameters for a representative leader-follower pair (p\_id=6, f\_id=10) from the dataset, which later emerges as the best-case scenario for both models (see Section~\ref{sec:extremes}). These values, tuned via the SQP algorithm, illustrate how kFTM and IDM adapt to the same traffic conditions, achieving RMSEs of 0.470~m and 0.463~m, respectively, as detailed in Chapter~\ref{chap:results}.\\
+
+\begin{table}[!t]
+  \centering
+  \caption{Optimized Parameters for Pair (p\_id=6, f\_id=10)}
+  \label{tab:pair_params}
+  \begin{tabular}{|l|c|c|}
+  \hline
+  \textbf{Parameter} & \textbf{kFTM Value} & \textbf{IDM Value} \\ \hline
+  Desired Velocity (m/s) & 25.0 & 25.0 \\ 
+  Max Acceleration (m/s\textsuperscript{2}) & 0.5 & 0.5 \\ 
+  Max Deceleration (m/s\textsuperscript{2}) & -3.0 & -3.0 \\ 
+  Minimum Gap (m) & 5.0 & 5.0 \\ 
+  Time Headway (s) & 0.9458 & 0.8720 \\ 
+  Vehicle Length (m)$^*$ & 2.0 & - \\ 
+  Emergency Deceleration (m/s\textsuperscript{2})$^*$ & -0.05 & - \\ \hline
+  \end{tabular}
+  \begin{tablenotes}
+  \small
+  \item $^*$Note: Vehicle Length and Emergency Deceleration are specific to kFTM and not applicable to IDM.
+  \end{tablenotes}
+  \end{table}
+
+\section{Performance Metrics}
+
+To assess the performance of the k-Leader Fuel-efficient Traffic Model (kFTM) and the Intelligent Driver Model (IDM) against real-world data from the highD dataset, a set of quantitative metrics is employed. These metrics evaluate how accurately each model predicts the follower vehicle’s behavior in single-lane car-following scenarios. The evaluation focuses on three key aspects—position, velocity, and acceleration—reflecting the models’ ability to replicate observed trajectories while balancing safety, stability, and fuel efficiency. All metrics are computed frame-by-frame over the simulated 420-meter road segments, leveraging the discrete $\Delta t = 1/25 \, \text{s}$ time step described in Section~\ref{sec:highD}.
+
+The primary metric is the root mean square error (RMSE) for the distance to the leader, defined as:
+\[
+\text{RMSE}_{\text{distance}} = \sqrt{\frac{1}{N} \sum_{i=1}^{N} (s_{\text{sim},i} - s_{\text{obs},i})^2}
+\]
+where $s_{\text{sim},i}$ is the simulated distance to the leader at frame $i$, $s_{\text{obs},i}$ is the observed distance from the highD dataset, and $N$ is the number of frames in the pair’s trajectory. This measures the models’ spatial accuracy, critical for maintaining safe gaps and avoiding collisions. Similarly, the RMSE for relative speed is calculated as:
+\[
+\text{RMSE}_{\text{speed}} = \sqrt{\frac{1}{N} \sum_{i=1}^{N} (\Delta v_{\text{sim},i} - \Delta v_{\text{obs},i})^2}
+\]
+where $\Delta v_{\text{sim},i}$ and $\Delta v_{\text{obs},i}$ are the simulated and observed relative velocities between follower and leader at frame $i$. This assesses velocity tracking, a key indicator of dynamic responsiveness.
+
+To provide a holistic comparison, a composite error score combines position, velocity, and acceleration errors using a weighted approach:
+\[
+\text{Error}_{\text{total}} = 0.7 \cdot \text{RMSE}_{\text{distance}} + 0.2 \cdot \text{RMSE}_{\text{speed}} + 0.1 \cdot \text{RMSE}_{\text{acceleration}}
+\]
+The weights—70\% for distance, 20\% for speed, and 10\% for acceleration—prioritize spatial accuracy, reflecting its importance in car-following safety, while still accounting for dynamic behavior. The RMSE for acceleration follows a similar form to the above equations, comparing simulated and observed follower accelerations. Additionally, the average absolute distance error supplements the RMSE, offering a straightforward measure of typical deviation:
+\[
+\text{Avg. Absolute Error} = \frac{1}{N} \sum_{i=1}^{N} |s_{\text{sim},i} - s_{\text{obs},i}|
+\]
+
+For pair-wise comparisons, a binary ``win'' metric identifies the model with the lower $\text{RMSE}_{\text{distance}}$ for each pairs, providing insight into consistency across scenarios. These metrics collectively enable a nuanced evaluation, balancing aggregate performance (e.g., RMSE across all pairs) with individual pair outcomes, as detailed in Chapter~\ref{chap:results}. By focusing on distance and speed—directly tied to safety and efficiency—and supplementing with acceleration and composite scores, this framework ensures a comprehensive assessment of kFTM and IDM’s real-world applicability.

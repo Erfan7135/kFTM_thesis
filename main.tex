@@ -1,0 +1,20 @@
+\documentclass[12pt,twoside]{report}
+
+\usepackage{main}
+
+\makeindex[intoc]
+
+\begin{document}
+
+\input{introduction.tex}
+\input{background.tex}
+\input{ch4.tex}
+\input{ch3.tex}
+\input{ch5.tex}
+\input{ch6.tex}
+
+\renewcommand{\bibname}{References}
+\bibliographystyle{IEEEtran} % or use "plain", "abbrv", etc.
+\bibliography{references}
+\input{appendix.tex}
+\end{document}

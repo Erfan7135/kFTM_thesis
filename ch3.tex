@@ -1,0 +1,38 @@
+\chapter{Dataset and Experimental Setup}
+With the methodology for calibrating and validating the K-Leader Fuel-Efficient Traffic Model (kFTM) and Intelligent Driver Model (IDM) established in Chapter \ref{ch:methodology}, this chapter details the data and experimental setup used to assess their real-world performance. The highD dataset, a rich source of naturalistic vehicle trajectories, enables a comparative evaluation of kFTM against IDM under realistic traffic conditions. For this purpose, the highD dataset provides a rich source of naturalistic vehicle trajectory data, enabling a comparative evaluation of kFTM against the widely used Intelligent Driver Model (IDM). This section describes the dataset, preprocessing steps, and experimental setup used for model calibration and validation.
+
+\section{The highD Dataset}{\label{sec:highD}}
+The highD dataset~\cite{highDdataset} is a large-scale collection of naturalistic vehicle trajectories recorded on German highways. It was developed to support research in traffic modeling, driver behavior analysis, and the validation of automated driving systems. Unlike traditional datasets collected from stationary cameras or onboard vehicle sensors, the highD dataset leverages aerial video recordings from drones, ensuring an unobstructed view of highway traffic. This approach, illustrated in Figure \ref{fig:highD_drone}, allows for highly accurate tracking of vehicle positions, speeds, and accelerations while minimizing data occlusion issues common in ground-based methods. The aerial perspective captures a 420-meter road segment, providing a clear view of vehicle interactions in a naturalistic setting.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=0.8\textwidth]{figures/road.png}
+    \caption{Aerial View of Traffic Recording with Drones}
+    \label{fig:highD_drone}
+    \footnotesize Note: The red dot at each vehicle represents its direction.
+\end{figure}
+
+The dataset comprises 16.5 hours of recorded traffic at six different highway locations, capturing the trajectories of approximately 110,000 vehicles. These recordings cover a total driven distance of 45,000 km, including a variety of traffic conditions, such as free-flowing, congested, and lane-changing scenarios. Each recorded segment spans a road length of about 420 meters, allowing for detailed observations of vehicle interactions and driving maneuvers.
+
+The data available in the highD dataset includes precise vehicle positions, velocities, and accelerations. Additionally, it provides information on lane changes, vehicle-following behaviors, and critical maneuvers such as tailgating or sudden braking. Static elements such as lane markings, speed limits, and traffic signs are also annotated. To facilitate research, the dataset includes pre-processed maneuver classifications and vehicle interactions, such as time headway (THW) and time-to-collision (TTC) calculations.
+
+The highD dataset is particularly well-suited for traffic research due to its accuracy, scale, and naturalistic nature. The use of drones ensures that drivers are unaware of being recorded, preserving genuine driving behavior. Compared to other publicly available datasets like NGSIM, highD offers a higher number of recorded vehicles, more diverse traffic conditions, and improved trajectory accuracy due to its high-resolution data capture. These qualities make it a valuable resource for developing and validating fuel-efficient traffic models, including the K-leader model and Intelligent Driver Model (IDM).
+
+In conclusion, the highD dataset provides a unique and comprehensive resource for traffic analysis and automated vehicle research. Its combination of high accuracy, large scale, and detailed maneuver annotations makes it an essential dataset for modeling and validating real-world driving behaviors.
+
+
+\section{Data Preprocessing and Selection Criteria}
+
+The highD dataset has already undergone noise reduction, outlier removal, and missing data handling, ensuring high data quality. For the purpose of trajectory prediction and validation, relevant vehicle trajectories are selected based on predefined criteria. Only vehicles that remain within the recorded segment for a sufficient duration and exhibit stable lane-following behavior are considered. Vehicles performing lane changes or engaging in erratic maneuvers are excluded to maintain consistency in leader-follower analysis.
+
+Leader-follower pairs are manually identified and isolated from the dataset to facilitate model calibration and validation. These pairs are selected based on spatial and temporal proximity, ensuring that the leader vehicle is consistently ahead of the follower within a reasonable distance threshold. The influence of the leader on the follower’s trajectory is assessed to confirm the validity of the pair.
+
+To simplify computations and avoid excessive complexity, the kFTM is applied with a fixed k-value of 1. This approach allows for direct prediction of the follower’s trajectory based on the leader’s movements. The predicted trajectory is then compared against the actual recorded trajectory to evaluate the model’s accuracy. This validation process helps assess the model's effectiveness in replicating real-world driving behavior and refining its predictive capabilities.
+
+\section{Simulation Environment}
+
+The simulations for calibrating and validating the k-Leader Fuel-efficient Traffic Model (kFTM) and the Intelligent Driver Model (IDM) were conducted in a custom-built computational environment to replicate real-world traffic dynamics from the highD dataset. Both models were implemented from scratch in MATLAB, without utilizing any build-in tools like simulink, to maintain full control over the simulation process. This approach leverages MATLAB's computational flexibility to execute a frame-by-frame simulation, aligning with the highD dataset’s 25 Hz sampling rate. The kFTM was simplified to $k=1$ (single-leader) for direct comparison with IDM, as outlined in Chapter~\ref{ch:methodology}, focusing on core car-following behavior.
+
+To align with the highD dataset's sampling frequency of 25 Hz, a fixed time step of $\Delta t = 1/25 \, \text{s}$ (0.04 seconds) was adopted for all simulations. This ensures that model outputs match the temporal resolution of the observed trajectories without requiring interpolation, preserving the dataset's naturalistic fidelity. Simulations were executed on a standard desktop computer with an Intel Core i5 processor (3.1 GHz, 8 GB RAM), sufficient for handling the computational load of 19 leader-follower pairs over the 420-meter road segments extracted from highD. Each pair's trajectory was simulated sequentially, with initial conditions (e.g., starting position, velocity) set to match the recorded follower vehicle’s state at $t=0$, and the leader’s trajectory directly input from the dataset.
+
+The environment excluded external factors such as weather, road curvature, or multi-lane interactions, focusing solely on single-lane car-following behavior without lane changes or non-car vehicles. This controlled setup isolates the models’ core dynamics, enabling a direct comparison of their performance under identical conditions. Visualization tools within MATLAB were used to generate plots, such as those in Figures~\ref{fig:speed_time} and~\ref{fig:distance_time}, to inspect velocity and distance trends for individual pairs, complementing the quantitative metrics in Chapter~\ref{chap:results}

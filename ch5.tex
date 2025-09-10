@@ -1,0 +1,187 @@
+\chapter{Results and Analysis}\label{chap:results}
+
+This chapter delineates the outcomes of a comparative evaluation between the K-Leader Following Traffic Model (kFTM) and the Intelligent Driver Model (IDM), utilizing trajectory data from the highD dataset across 19 vehicle pairs in single-lane car-following scenarios. Through a comprehensive set of performance metrics—including root mean square error (RMSE), mean absolute distance error, and traffic condition indicators—the analysis elucidates the relative strengths of each model and their suitability for traffic simulation applications within intelligent transportation systems.
+
+To set the stage, Figures \ref{fig:speed_time} and \ref{fig:distance_time} illustrate the performance of kFTM and IDM for a representative vehicle pair, offering a detailed glimpse into their predictive capabilities. Figure \ref{fig:speed_time} compares the predicted versus observed velocities over time, showcasing how accurately each model tracks speed changes in response to the leader’s behavior. Figure \ref{fig:distance_time} depicts the relative distance to the leader, highlighting gap maintenance performance. 
+
+\section{Overall Model Performance}
+
+At the microscopic level, the comparison between kFTM and IDM reveals a nuanced contest. Across the 19 vehicle pairs, IDM emerges as the superior performer in 63.2\% of cases (12 pairs), outpacing kFTM, which excels in 36.8\% (7 pairs), based on a binary win metric where the model with the lower distance RMSE is deemed the winner. This suggests IDM’s broader consistency across diverse traffic scenarios, yet kFTM’s notable success in over one-third of the pairs hints at its potential in specific conditions.
+
+\begin{table}[!t]
+    \centering
+    \caption{Aggregate Model Performance Comparison}
+    \label{tab:aggregate}
+    \begin{tabular}{|c|c|c|c|}
+        \hline
+        \textbf{Metric} & \textbf{IDM} & \textbf{kFTM} & \textbf{Improvement (\%)} \\
+        \hline
+        Distance RMSE (m) & 2.164 & 1.882 & 13\% \\
+        Speed RMSE (m/s) & 0.521 & 0.407 & 21.9\% \\
+        Avg. Distance Error (m) & 1.863 & 1.689 & 9.3\% \\
+        Win Rate & 63.2\% & 36.8\% & - \\
+        \hline
+    \end{tabular}
+    \\
+    {\footnotesize Note:Improvement is calculated as the percentage reduction in error for kFTM relative to IDM, except for win rate, which reflects the percentage of pairs where each model achieves a lower distance RMSE}
+\end{table}
+
+\begin{figure}[!t]
+    \centering
+    \begin{minipage}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/speed_53_55.png}
+        \caption{Relative Speed Comparison}
+        \label{fig:speed_time}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.49\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{figures/distance_53_55.png}
+        \caption{Distance to Leader Comparison}
+        \label{fig:distance_time}
+    \end{minipage}
+\end{figure}
+
+Shifting to a macroscopic lens, Table \ref{tab:aggregate} reveals a compelling contrast in aggregate performance across all 19 pairs. The kFTM achieves a distance RMSE of 1.882 meters, outperforming IDM’s 2.164 meters by 13.0\%, and a speed RMSE of 0.407 m/s against IDM’s 0.521 m/s, a 21.9\% improvement. The average absolute distance error further favors kFTM at 1.689 meters compared to IDM’s 1.863 meters, a 9.3\% reduction. These metrics suggest that, despite fewer individual wins, kFTM delivers superior average accuracy, prompting a closer examination of how these errors are distributed.
+
+This apparent paradox—IDM’s dominance in pair-wise wins versus kFTM’s edge in aggregate metrics—necessitates a deeper look into error distribution. Figure \ref{fig:error_dist} plots the RMSE distance errors for each of the 19 vehicle pairs under both models, unraveling the underlying dynamics. The chart shows that while IDM secures more victories, kFTM’s wins are often by significantly larger margins, particularly in challenging scenarios where both models exhibit higher errors. In these pairs, kFTM markedly outperforms IDM, driving its superior average performance despite fewer wins. This insight, combined with the single-pair behavior observed in Figures \ref{fig:speed_time} and \ref{fig:distance_time}, highlights the need for detailed analysis in subsequent sections to pinpoint the conditions under which each model excels.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=0.9\textwidth]{figures/error_distribution.png}
+    \caption{Error Distribution for IDM and kFTM}
+    \label{fig:error_dist}
+\end{figure}
+
+
+\section{Analysis of IDM Superiority}
+
+IDM’s dominance is underscored by an average advantage of 0.213 meters (standard deviation 0.212 meters) in mean absolute distance error across its 12 superior pairs, reflecting its precision in aligning with observed vehicle spacing. The error distribution for these pairs reveals a skewness of -0.321 and a kurtosis of -0.996, indicating a slightly left-skewed profile with fewer extreme deviations, which enhances IDM’s reliability for general-purpose simulations.
+
+\subsection{Performance Across Traffic Density Conditions}
+
+IDM’s performance across its superior pairs varies with traffic density, defined by the average distance to the leader, as summarized in Table~\ref{tab:idm_density}. In dense traffic conditions, representing 33.3\% of IDM-superior pairs, the model maintains a tight error profile, suggesting robustness in close-following scenarios. Medium-density conditions, comprising 25.0\% of pairs, show an increase in errors, yet IDM retains an advantage over kFTM. In sparse traffic, accounting for 41.7\% of pairs, IDM’s consistency persists, particularly in maintaining lower median errors. These results indicate IDM’s adaptability across a spectrum of traffic densities within its superior cases, with a particular strength in stable, less dynamic flows.
+
+\subsection{Performance Across Distance Ranges}
+
+The performance of IDM-superior pairs across specific distance ranges, detailed in Table~\ref{tab:idm_range}, further clarifies the conditions under which IDM excels. In the 20--50 meter range, IDM achieves a mean absolute distance error of 0.885 ± 0.067 meters, slightly outperforming kFTM’s 0.932 ± 0.072 meters. In the 50--100 meter range, IDM’s error increases to 1.413 ± 0.076 meters, maintaining an advantage over kFTM’s 1.816 ± 0.052 meters. Beyond 100 meters, IDM records 1.877 ± 0.067 meters compared to kFTM’s 1.988 ± 0.078 meters. This consistency across moderate to long distances underscores IDM’s reliability in scenarios with typical highway spacing, where its conservative adjustments ensure stable performance.
+
+
+\subsection{Distinguishing Features of IDM}
+
+IDM’s effectiveness within its superior pairs stems from its ability to produce smooth and conservative spacing adjustments, as evidenced by its lower median errors and reduced variability across all density and distance conditions. This stability, reflected in the flatter error distribution, positions IDM as a dependable model for scenarios requiring predictable behavior, particularly in moderate to high inter-vehicle distance ranges where dynamic adjustments are minimal.
+
+\begin{table}[!t]
+    \centering
+    \caption{IDM-Superior Pairs: Performance Across Traffic Density Conditions}
+    \label{tab:idm_density}
+    \begin{tabular}{|l|c|c|c|}
+    \hline
+    \textbf{Condition} & \textbf{Dense (33.3\%)} & \textbf{Medium (25.0\%)} & \textbf{Sparse (41.7\%)} \\
+    \hline
+    Average Distance (m) & 31.8 $\pm$ 4.7 (33.1) & 79.1 $\pm$ 11.5 (80.9) & 121.3 $\pm$ 15.9 (121.6) \\
+    Speed Variance (m/s) & 0.221 $\pm$ 0.221 & 0.274 $\pm$ 0.461 & 0.207 $\pm$ 0.261 \\
+    IDM Error (m) & 0.885 (0.948) & 1.568 (1.858) & 1.647 (1.731) \\
+    kFTM Error (m) & 0.932 (0.949) & 1.824 (1.777) & 1.948 (1.997) \\
+    \hline
+    \end{tabular}
+    \\
+    {\footnotesize Note: Distance and error values are reported as mean $\pm$ standard deviation (median).}
+\end{table}
+
+\begin{table}[!t]
+\centering
+\caption{IDM-Superior Pairs: Performance Across Distance Ranges}
+\label{tab:idm_range}
+    \begin{tabular}{|l|c|c|c|}
+        \hline
+        \textbf{Distance Range} & \textbf{20--50 m} & \textbf{50--100 m} & \textbf{>100 m} \\
+        \hline
+        IDM Error (m) & 0.885 $\pm$ 0.067 & 1.413 $\pm$ 0.076 & 1.877 $\pm$ 0.067 \\
+        kFTM Error (m) & 0.932 $\pm$ 0.072 & 1.816 $\pm$ 0.052 & 1.988 $\pm$ 0.078 \\
+        \hline
+    \end{tabular}
+    \\
+    {\footnotesize Note: Errors are reported as mean $\pm$ standard deviation.}
+\end{table}
+
+\section{Analysis of kFTM Superiority}
+
+kFTM demonstrates a more pronounced average advantage of 1.131 meters (standard deviation 1.492 meters) in mean absolute distance error across its 7 superior pairs. The error distribution for these pairs is markedly right-skewed (skewness 2.351) with a high kurtosis (5.304), suggesting a concentration of smaller errors punctuated by occasional larger deviations. This profile underscores kFTM’s targeted efficacy in specific traffic scenarios.
+
+\subsection{Performance Across Traffic Density Conditions}
+
+Table~\ref{tab:kftm_density} presents kFTM’s performance across traffic densities within its superior pairs. In dense conditions (28.6\% of pairs), kFTM shows competitive accuracy, though IDM slightly outperforms. In medium-density scenarios (42.9\% of pairs), kFTM excels with significantly lower errors and minimal speed variance, indicating strength in stable, intermediate traffic. In sparse conditions (28.6\% of pairs), kFTM’s advantage is most striking, particularly in dynamic traffic with high speed variance, where it substantially reduces errors compared to IDM. These findings highlight kFTM’s adaptability to variable and reactive traffic environments within its superior cases.
+
+
+
+\subsection{Performance Across Distance Ranges}
+
+The performance of kFTM-superior pairs across specific distance ranges, detailed in Table~\ref{tab:kftm_range}, highlights its exceptional accuracy at shorter distances. In the 0--5 meter range, kFTM achieves 3.976 ± 0.455 meters versus IDM’s 11.006 ± 0.508 meters; in the 5--10 meter range, kFTM records 0.905 ± 0.116 meters against IDM’s 5.672 ± 0.359 meters; and in the 10--20 meter range, kFTM yields 1.322 ± 0.021 meters compared to IDM’s 1.539 ± 0.185 meters. At moderate ranges (20--50 meters), kFTM’s 0.858 ± 0.111 meters outperforms IDM’s 3.805 ± 0.209 meters, while in the 50--100 meter range, the models are close (kFTM: 1.179 ± 0.089 meters, IDM: 1.139 ± 0.099 meters). Beyond 100 meters, kFTM’s 1.343 ± 0.009 meters edges out IDM’s 1.052 ± 0.021 meters. These results emphasize kFTM’s dominance in dense, close-following scenarios within its superior pairs.
+
+\subsection{Distinguishing Features of kFTM}
+
+kFTM’s superiority within its 7 pairs arises from its hybrid design, which fuses Gipps' safety-focused velocity limits with IDM's adaptive acceleration, even when constrained to single-leader setup \(k = 1\). Its low errors in medium-density conditions with stable speeds and significant reductions in sparse, variable conditions demonstrate a capacity to mitigate stop-and-go waves, aligning with its design goals of improving fuel efficiency and stability. The high kurtosis reflects kFTM’s precision in optimal conditions, despite occasional larger errors in less favorable scenarios.
+
+\begin{table}[!t]
+    \centering
+    \caption{kFTM-Superior Pairs: Performance Across Traffic Density Conditions}
+    \label{tab:kftm_density}
+    \begin{tabular}{|l|c|c|c|}
+    \hline
+    \textbf{Condition} & \textbf{Dense (28.6\%)} & \textbf{Medium (42.9\%)} & \textbf{Sparse (28.6\%)} \\
+    \hline
+    Average Distance (m) & 23.1 $\pm$ 19.8 (23.1) & 68.0 $\pm$ 27.6 (52.3) & 120.7 $\pm$ 5.7 (120.7) \\
+    Speed Variance (m/s) & 0.718 $\pm$ 0.767 & 0.049 $\pm$ 0.036 & 1.160 $\pm$ 1.107 \\
+    kFTM Error (m) & 1.343 (1.321) & 1.086 (1.158) & 1.981 (1.308) \\
+    IDM Error (m) & 1.052 (1.034) & 1.910 (1.619) & 4.824 (3.331) \\
+    \hline
+    \end{tabular}
+    \smallskip
+    {\footnotesize Note: Distance and error values are reported as mean $\pm$ standard deviation (median).}
+\end{table}
+
+\begin{table}[!t]
+    \centering
+    % \setlength{\tabcolsep}{3pt} % Moderate spacing reduction
+    \caption{kFTM-Superior Pairs: Performance Across Distance Ranges}
+    \label{tab:kftm_range}
+    \begin{tabular}{|c|c|c|c|c|c|c|}
+    \hline
+    \makecell{\textbf{Distance} \\ \textbf{Range}} & \makecell{\textbf{0--5} \\ \textbf{m}} & \makecell{\textbf{5--10} \\ \textbf{m}} & \makecell{\textbf{10--20} \\ \textbf{m}} & \makecell{\textbf{20--50} \\ \textbf{m}} & \makecell{\textbf{50--100} \\ \textbf{m}} & \makecell{\textbf{>100} \\ \textbf{m}} \\
+    \hline
+    kFTM & 3.976 & 0.905 & 1.322 & 0.858 & 1.179 & 1.343 \\
+    Error & $\pm$ 0.455 & $\pm$ 0.116 & $\pm$ 0.021 & $\pm$ 0.111 & $\pm$ 0.089 & $\pm$ 0.009 \\
+    \hline
+    IDM & 11.006 & 5.672 & 1.539 & 3.805 & 1.139 & 1.052 \\
+    Error & $\pm$ 0.508 & $\pm$ 0.359 & $\pm$ 0.185 & $\pm$ 0.209 & $\pm$ 0.099 & $\pm$ 0.021 \\
+    \hline
+    \end{tabular}
+    \\
+    {\footnotesize Note: Errors are reported as mean $\pm$ standard deviation.}
+\end{table}
+
+\section{Performance Extremes}{\label{sec:extremes}}
+
+An examination of performance extremes reveals both models’ boundaries, as summarized in Table~\ref{tab:extremes}. Remarkably, the best-case scenario for both kFTM and IDM occurs with the same vehicle pair (p\_id=6, f\_id=10), where IDM achieves a slightly lower RMSE of 0.463 meters compared to kFTM’s 0.470 meters. This marginal difference suggests that under optimal conditions—likely characterized by stable, predictable traffic—both models can achieve near-identical accuracy, with IDM’s conservative approach providing a slight edge. Conversely, the most challenging scenario also aligns for both models (p\_id=59, f\_id=63), where kFTM significantly outperforms IDM with an RMSE of 5.807 meters against 8.327 meters—a 30.3\% improvement. Unlike IDM, which smoothly adjusts acceleration based on an anticipated safe following distance, kFTM’s formulation allows it to better adapt to sudden speed fluctuations, contributing to its improved performance in these difficult cases.
+\begin{table}[!t]
+\centering
+\caption{Performance Extremes for kFTM and IDM}
+\label{tab:extremes}
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Scenario} & \textbf{Best Case (p\_id=6, f\_id=10)} & \textbf{Worst Case (p\_id=59, f\_id=63)} \\
+\hline
+kFTM RMSE (m) & 0.470 & 5.807 \\
+IDM RMSE (m) & 0.463 & 8.327 \\
+Improvement (\%) & -1.5 (IDM better) & 30.3 (kFTM better) \\
+\hline
+\end{tabular}
+\\
+{\footnotesize Note: Improvement is calculated as the percentage reduction in RMSE relative to the worse-performing model.}
+\end{table}
+
+% \section{Discussion}
+
+% The analysis underscores IDM’s broader applicability, with a 63.2\% win rate and consistent performance across its 12 superior pairs, spanning dense, medium, and sparse traffic conditions as well as moderate to long distance ranges (20--100+ meters). Its lower average error and stable error distribution affirm its role as a reliable model for general traffic simulation, particularly in scenarios with predictable spacing. Conversely, kFTM’s 36.8\% win rate across its 7 superior pairs is driven by substantial advantages in close-following (0--50 meters) and dynamic conditions, where its errors can be up to 7 meters lower than IDM’s in extreme cases, as evidenced in the worst-case scenario (p\_id=59, f\_id=63). The convergence of best-case performance (p\_id=6, f\_id=10) suggests both models excel under ideal conditions, while kFTM’s superiority in the worst case highlights its robustness in challenging traffic. These findings guide the selection of car-following models based on traffic management objectives, balancing IDM’s robustness with kFTM’s precision in targeted scenarios, such as congested or variable-speed environments where fuel efficiency and stability are prioritized.
